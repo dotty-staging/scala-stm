@@ -40,7 +40,7 @@ lazy val commonSettings = Seq(
   scalaVersion       := "2.13.5",
   scalacOptions     ++= Seq("-deprecation", "-unchecked", "-feature", "-Xsource:2.13"),
   scalacOptions     ++= {
-    if (scalaVersion.value.startsWith("2.11")) Nil else Seq("-Xlint:-unused,_")
+    if (scalaVersion.value.startsWith("2.11") || scalaVersion.value.startsWith("3")) Nil else Seq("-Xlint:-unused,_")
   },
   javacOptions in (Compile, compile) ++= {
     val javaVersion = if (scalaVersion.value.startsWith("2.11")) "1.6" else "1.8"

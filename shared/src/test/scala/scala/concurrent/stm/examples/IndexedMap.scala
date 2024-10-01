@@ -58,7 +58,7 @@ class IndexedMap[A, B] {
 }
 
 object IndexedMap {
-  
+
   case class User(id: Int, name: String, likes: Set[String])
 
   val users = new IndexedMap[Int, User]
@@ -84,7 +84,7 @@ object IndexedMap {
   def newName(id: Int)(implicit rand: Random): Unit = {
     atomic { implicit txn =>
       val before = users.get(id).getOrElse(User(id, "John Doe", Set.empty))
-      val after = before copy (name = pick(topBabyNames))
+      val after = before.copy(name = pick(topBabyNames))
       users.put(id, after)
     }
   }
@@ -92,7 +92,7 @@ object IndexedMap {
   def newLikes(id: Int)(implicit rand: Random): Unit = {
     atomic { implicit txn =>
       val before = users.get(id).getOrElse(User(id, "John Doe", Set.empty))
-      val after = before copy (likes = Set(pick(languages), pick(sports)))
+      val after = before.copy(likes = Set(pick(languages), pick(sports)))
       users.put(id, after)
     }
   }

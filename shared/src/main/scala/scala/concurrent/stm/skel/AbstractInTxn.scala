@@ -4,6 +4,7 @@ package scala.concurrent.stm
 package skel
 
 import scala.annotation.tailrec
+import scala.language.unsafeNulls
 
 private[stm] trait AbstractInTxn extends InTxn {
   import Txn._
@@ -11,7 +12,7 @@ private[stm] trait AbstractInTxn extends InTxn {
   /** This is different from `currentLevel` so that `InTxn` instances can
    *  assume that the return value from `topLevel` is not exposed to the user.
    */
-  protected def internalCurrentLevel: AbstractNestingLevel
+  protected def internalCurrentLevel: AbstractNestingLevel | Null
 
   //////////// implementation of functionality for the InTxn implementer
 
@@ -88,13 +89,13 @@ private[stm] trait AbstractInTxn extends InTxn {
     failure
   }
 
-  protected def fireAfterCompletionAndThrow(handlers: Array[Status => Unit], exec: TxnExecutor, s: Status, pendingFailure: Throwable): Unit = {
+  protected def fireAfterCompletionAndThrow(handlers: Array[Status => Unit], exec: TxnExecutor, s: Status, pendingFailure: Throwable | Null): Unit = {
     val f = if (handlers != null) fireAfterCompletion(handlers, exec, s, pendingFailure) else pendingFailure
     if (f != null)
       throw f
   }
 
-  protected def fireAfterCompletion(handlers: Array[Status => Unit], exec: TxnExecutor, s: Status, f0: Throwable): Throwable = {
+  protected def fireAfterCompletion(handlers: Array[Status => Unit], exec: TxnExecutor, s: Status, f0: Throwable | Null): Throwable | Null = {
     var failure = f0
     var i = 0
     val inOrder = s eq Committed

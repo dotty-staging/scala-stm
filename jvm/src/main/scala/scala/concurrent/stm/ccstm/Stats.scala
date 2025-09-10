@@ -113,8 +113,8 @@ private[ccstm] object Stats {
     }
   }
 
-  val top   : Level = if (Enabled) new Level(true)  else null
-  val nested: Level = if (Enabled) new Level(false) else null
+  val top   : Level | Null = if (Enabled) new Level(true)  else null
+  val nested: Level | Null = if (Enabled) new Level(false) else null
   registerShutdownHook()
 
   private def registerShutdownHook(): Unit =
@@ -124,5 +124,5 @@ private[ccstm] object Stats {
       })
 
   override def toString: String =
-    top.mkString("CCSTM: top: ") + "\n" + nested.mkString("CCSTM: nested: ")
+    top.nn.mkString("CCSTM: top: ") + "\n" + nested.nn.mkString("CCSTM: nested: ")
 }

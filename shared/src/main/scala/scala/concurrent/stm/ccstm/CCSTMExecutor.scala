@@ -25,7 +25,7 @@ private[ccstm] case class CCSTMExecutor private (
 
   def oneOf[Z](blocks: (InTxn => Z)*)(implicit mt: MaybeTxn): Z = InTxnImpl().atomicOneOf(this, blocks)
 
-  def unrecorded[Z](block: InTxn => Z, outerFailure: Txn.RollbackCause => Z)(implicit mt: MaybeTxn): Z =
+  def unrecorded[Z](block: InTxn => Z, outerFailure: (Txn.RollbackCause => Z) | Null)(implicit mt: MaybeTxn): Z =
     InTxnImpl().unrecorded(this, block, outerFailure)
 
   def pushAlternative[Z](mt: MaybeTxn, block: (InTxn) => Z): Boolean = InTxnImpl().pushAlternative(block)

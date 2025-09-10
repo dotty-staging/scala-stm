@@ -145,10 +145,10 @@ class CallbackSuite extends AnyFunSuite {
   }
 
   test("beforeCommit during beforeCommit") {
-    val handler: InTxn => Unit = new Function1[InTxn, Unit] {
+    val handler: InTxn | Null => Unit = new Function1[InTxn | Null, Unit] {
       var count = 0
 
-      def apply(txn: InTxn): Unit = {
+      def apply(txn: InTxn | Null): Unit = {
         if (txn eq null) {
           // this is the after-atomic check
           assert(count === 1000)
@@ -381,7 +381,7 @@ class CallbackSuite extends AnyFunSuite {
   }
 
   test("swallowed exception from whileCommitting handler") {
-    var swallowed: Throwable = null
+    var swallowed: Throwable | Null = null
     val x = Ref(0)
     val customAtomic = atomic.withPostDecisionFailureHandler { (status, failure) =>
       assert(swallowed === null)
@@ -409,7 +409,7 @@ class CallbackSuite extends AnyFunSuite {
   }
 
   test("swallowed exception from afterCommit handler") {
-    var swallowed: Throwable = null
+    var swallowed: Throwable | Null = null
     val x = Ref(0)
     val customAtomic = atomic.withPostDecisionFailureHandler { (status, failure) =>
       assert(swallowed === null)
@@ -438,7 +438,7 @@ class CallbackSuite extends AnyFunSuite {
   }
 
   test("swallowed exception from afterRollback handler") {
-    var swallowed: Throwable = null
+    var swallowed: Throwable | Null = null
     val x = Ref(0)
     val customAtomic = atomic.withPostDecisionFailureHandler { (status, failure) =>
       assert(swallowed === null)

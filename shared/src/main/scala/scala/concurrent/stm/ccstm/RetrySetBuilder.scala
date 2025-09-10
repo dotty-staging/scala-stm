@@ -15,16 +15,16 @@ private[ccstm] final class RetrySetBuilder {
   private var _size = 0
   private var _handles = new Array[Handle[_]](maxSizeForCap(InitialCap) + 1)
   private var _versions = new Array[CCSTM.Version](maxSizeForCap(InitialCap) + 1)
-  private var _next = new Array[Int](maxSizeForCap(InitialCap) + 1)
-  private var _dispatch = new Array[Int](InitialCap)
+  private var _next: Array[Int] | Null = new Array[Int](maxSizeForCap(InitialCap) + 1)
+  private var _dispatch: Array[Int] | Null = new Array[Int](InitialCap)
 
   private def maxSizeForCap(cap: Int) = cap - (cap / 4)
 
   def size: Int = _size
 
   def += (handle: Handle[_], version: CCSTM.Version): Unit = {
-    val slot = CCSTM.hash(handle.base, handle.offset) & (_dispatch.length - 1)
-    addImpl(slot, _dispatch(slot), handle, version)
+    val slot = CCSTM.hash(handle.base, handle.offset) & (_dispatch.nn.length - 1)
+    addImpl(slot, _dispatch.nn(slot), handle, version)
   }
 
   @tailrec
@@ -32,7 +32,7 @@ private[ccstm] final class RetrySetBuilder {
     if (i == 0)
       append(slot, handle, version)
     else if (!hEq(_handles(i - 1), handle))
-      addImpl(slot, _next(i - 1), handle, version)
+      addImpl(slot, _next.nn(i - 1), handle, version)
     // else it is a duplicate
   }
 
@@ -41,9 +41,9 @@ private[ccstm] final class RetrySetBuilder {
     _size = i
     _handles(i - 1) = handle
     _versions(i - 1) = version
-    _next(i - 1) = _dispatch(slot)
-    _dispatch(slot) = i
-    if (_size > maxSizeForCap(_dispatch.length))
+    _next.nn(i - 1) = _dispatch.nn(slot)
+    _dispatch.nn(slot) = i
+    if (_size > maxSizeForCap(_dispatch.nn.length))
       grow()
   }
 
@@ -55,7 +55,7 @@ private[ccstm] final class RetrySetBuilder {
 
     // reallocate
     _size = 0
-    val c = _dispatch.length * 2
+    val c = _dispatch.nn.length * 2
     _handles = new Array[Handle[_]](maxSizeForCap(c) + 1)
     _versions = new Array[CCSTM.Version](maxSizeForCap(c) + 1)
     _next = new Array[Int](maxSizeForCap(c) + 1)

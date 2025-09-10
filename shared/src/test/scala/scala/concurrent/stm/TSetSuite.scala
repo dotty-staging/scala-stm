@@ -351,7 +351,7 @@ class TSetSuite extends AnyFunSuite {
   }
 
   test("null entry") {
-    val s = TSet("abc", "def", null: AnyRef)
+    val s = TSet("abc", "def", null: AnyRef | Null)
     assert(s.single.size === 3)
     assert(s.single(null))
     assert(s.single.remove(null))

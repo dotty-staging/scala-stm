@@ -11,7 +11,7 @@ class ConcurrentIntList {
     val next = Ref(if (isHeader) this else next0)
   }
 
-  private val header = new Node(-1, null, null)
+  private val header = new Node(-1, null.asInstanceOf[Node], null.asInstanceOf[Node])
 
   def addLast(elem: Int): Unit = {
     atomic { implicit txn =>

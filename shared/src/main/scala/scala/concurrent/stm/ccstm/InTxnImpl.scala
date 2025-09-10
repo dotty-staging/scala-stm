@@ -14,11 +14,11 @@ private[ccstm] object InTxnImpl extends ThreadLocal[InTxnImpl] {
     case _ => get // this will create one
   }
 
-  private def active(txn: InTxnImpl): InTxnImpl = if (txn.internalCurrentLevel != null) txn else null
+  private def active(txn: InTxnImpl): InTxnImpl | Null = if (txn.internalCurrentLevel != null) txn else null
 
-  def dynCurrentOrNull: InTxnImpl = active(get)
+  def dynCurrentOrNull: InTxnImpl | Null = active(get)
 
-  def currentOrNull(implicit mt: MaybeTxn): InTxnImpl = active(apply())
+  def currentOrNull(implicit mt: MaybeTxn): InTxnImpl | Null = active(apply())
 }
 
 private[stm] object RewindUnrecordedTxnError extends Error {
@@ -64,14 +64,14 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
    */
   protected var _slot: Slot = ~0
 
-  private var _currentLevel: TxnLevelImpl = null
+  private var _currentLevel: TxnLevelImpl | Null = null
 
-  private var _pendingFailure: Throwable = null
+  private var _pendingFailure: Throwable | Null = null
 
   /** This is the outer-most level that contains any subsumption, or null if
    *  there is no subsumption taking place.
    */
-  private var _subsumptionParent: TxnLevelImpl = null
+  private var _subsumptionParent: TxnLevelImpl | Null = null
 
   /** Higher wins.  Currently priority doesn't change throughout the lifetime
    *  of a rootLevel.  It would be okay for it to monotonically increase, so
@@ -91,20 +91,20 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   private var _readVersion: Version = 0L
 
   /** The commit barrier in which this transaction is participating. */
-  var commitBarrier: CommitBarrierImpl = null
+  var commitBarrier: CommitBarrierImpl | Null = null
 
   //////////// value-like operations
 
-  def status: Status = _currentLevel.statusAsCurrent
+  def status: Status = _currentLevel.nn.statusAsCurrent
 
   def currentLevel: NestingLevel = {
     if (_subsumptionParent != null) {
       _subsumptionAllowed = false
-      _subsumptionParent.forceRollback(OptimisticFailureCause(
+      _subsumptionParent.nn.forceRollback(OptimisticFailureCause(
         Sym("restart_to_materialize_current_level"), None))
       throw RollbackError
     }
-    _currentLevel
+    _currentLevel.nn
   }
 
   override def toString: String = {
@@ -126,9 +126,9 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
 
   //////////// methods for use by other CCSTM components
 
-  protected def undoLog: TxnLevelImpl = _currentLevel
+  protected def undoLog: TxnLevelImpl = _currentLevel.nn
 
-  protected def internalCurrentLevel: TxnLevelImpl = _currentLevel
+  protected def internalCurrentLevel: TxnLevelImpl | Null = _currentLevel
 
   /** After this method returns, either the current transaction will have been
    *  rolled back, or it is safe to wait for `currentOwner` to be `Committed`
@@ -160,7 +160,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
       // invalidate one nested atomic block.  Nothing will get better for us
       // until the current owner completes or this txn has a higher priority,
       // however.
-      _currentLevel.forceRollback(OptimisticFailureCause(msg, Some(contended)))
+      _currentLevel.nn.forceRollback(OptimisticFailureCause(msg, Some(contended)))
       throw RollbackError
     }
   }
@@ -227,29 +227,29 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
 
   @throws(classOf[InterruptedException])
   protected[stm] def retry(): Nothing = {
-    val timeout = _currentLevel.minEnclosingRetryTimeout()
+    val timeout = _currentLevel.nn.minEnclosingRetryTimeout()
     if (timeout == Long.MaxValue)
       rollback(ExplicitRetryCause(None))
 
-    val consumed = _currentLevel.consumedRetryTotal()
+    val consumed = _currentLevel.nn.consumedRetryTotal()
     if (_cumulativeBlockingNanos < timeout + consumed)
       rollback(ExplicitRetryCause(Some(timeout + consumed)))
 
-    _currentLevel.consumedRetryDelta += timeout
+    _currentLevel.nn.consumedRetryDelta += timeout
     throw new InterruptedException
   }
 
   @throws(classOf[InterruptedException])
   protected[stm] def retryFor(timeoutNanos: Long): Unit = {
-    val effectiveTimeout = _currentLevel.minEnclosingRetryTimeout()
+    val effectiveTimeout = _currentLevel.nn.minEnclosingRetryTimeout()
     if (effectiveTimeout < timeoutNanos)
       retry() // timeout imposed by TxnExecutor is tighter than this one
 
-    val consumed = _currentLevel.consumedRetryTotal()
+    val consumed = _currentLevel.nn.consumedRetryTotal()
     if (_cumulativeBlockingNanos < timeoutNanos + consumed)
       rollback(ExplicitRetryCause(Some(timeoutNanos + consumed)))
 
-    _currentLevel.consumedRetryDelta += timeoutNanos
+    _currentLevel.nn.consumedRetryDelta += timeoutNanos
   }
 
   @throws(classOf[InterruptedException])
@@ -273,7 +273,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   }
 
   @throws(classOf[InterruptedException])
-  def unrecorded[Z](exec: TxnExecutor, block: InTxn => Z, outerFailure: RollbackCause => Z): Z = {
+  def unrecorded[Z](exec: TxnExecutor, block: InTxn => Z, outerFailure: (RollbackCause => Z) | Null): Z = {
     if (_alternatives.nonEmpty)
       throw new IllegalStateException("atomic.unrecorded can't be mixed with orAtomic")
     var z: Z = null.asInstanceOf[Z]
@@ -285,7 +285,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     } catch {
       case RewindUnrecordedTxnError => z
       case RollbackError if outerFailure != null =>
-        outerFailure(_currentLevel.statusAsCurrent.asInstanceOf[RolledBack].cause)
+        outerFailure(_currentLevel.nn.statusAsCurrent.asInstanceOf[RolledBack].cause)
     }
   }
 
@@ -297,7 +297,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     if (isExplicitRetry(cause))
       addLatestWritesAsReads(_barging)
 
-    _currentLevel.forceRollback(cause)
+    _currentLevel.nn.forceRollback(cause)
     throw RollbackError
   }
 
@@ -334,7 +334,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   //// nested, no alternatives
 
   private def nestedAtomicImpl[Z](exec: TxnExecutor, block: InTxn => Z): Z = {
-    if (_subsumptionAllowed && (exec == _currentLevel.executor))
+    if (_subsumptionAllowed && (exec == _currentLevel.nn.executor))
       subsumedNestedAtomicImpl(block)
     else
       trueNestedAtomicImpl(exec, block)
@@ -348,10 +348,10 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
       try {
         block(this)
       } catch {
-        case x if x != RollbackError && !_currentLevel.executor.isControlFlow(x) =>
+        case x if x != RollbackError && !_currentLevel.nn.executor.isControlFlow(x) =>
           // partial rollback is required, but we can't do it here
           _subsumptionAllowed = false
-          _currentLevel.forceRollback(OptimisticFailureCause(Sym("restart_to_enable_partial_rollback"), Some(x)))
+          _currentLevel.nn.forceRollback(OptimisticFailureCause(Sym("restart_to_enable_partial_rollback"), Some(x)))
           throw RollbackError
       }
     } finally {
@@ -364,7 +364,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     var prevFailures = 0
     (while (true) {
       // fail back to parent if it has been rolled back
-      _currentLevel.requireActive()
+      _currentLevel.nn.requireActive()
 
       val level = new TxnLevelImpl(this, exec, _currentLevel, false)
       try {
@@ -377,7 +377,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
       if (isExplicitRetry(cause)) {
         // Reads are still in access history.  Retry the parent, which will
         // treat the reads as its own.  The cause holds the timeout, if any.
-        _currentLevel.forceRollback(cause)
+        _currentLevel.nn.forceRollback(cause)
         throw RollbackError
       }
       prevFailures += 1 // transient rollback, retry
@@ -391,17 +391,17 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     clearAttemptHistory()
     var prevFailures = 0
     (while (true) {
-      var level = new TxnLevelImpl(this, exec, null, false)
+      var level: TxnLevelImpl | Null = new TxnLevelImpl(this, exec, null, false)
       try {
         // successful attempt or permanent rollback either returns a Z or
         // throws an exception != RollbackError
-        return topLevelAttempt(prevFailures, level, block)
+        return topLevelAttempt(prevFailures, level.nn, block)
       } catch {
         case RollbackError =>
       }
       // we are only here if it is a transient rollback or an explicit retry
-      if (isExplicitRetry(level.status)) {
-        val timeout = level.minRetryTimeoutNanos
+      if (isExplicitRetry(level.nn.status)) {
+        val timeout = level.nn.minRetryTimeoutNanos
         level = null // help the GC while waiting
         awaitRetry(timeout)
         prevFailures = 0
@@ -437,12 +437,12 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     var reusedReadThreshold = -1
     var minRetryTimeout = Long.MaxValue
     (while (true) {
-      var level: TxnLevelImpl = null
+      var level: TxnLevelImpl | Null = null
       var prevFailures = 0
       while (level == null) {
         // fail back to parent if it has been rolled back
         if (_currentLevel != null)
-          _currentLevel.requireActive()
+          _currentLevel.nn.requireActive()
 
         // phantom attempts reuse reads from the previous one
         val phantom = reusedReadThreshold >= 0
@@ -485,7 +485,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
         // no more alternatives, reads are still in access history
         if (_currentLevel != null) {
           // retry the parent, which will treat the reads as its own
-          _currentLevel.forceRollback(ExplicitRetryCause(None))
+          _currentLevel.nn.forceRollback(ExplicitRetryCause(None))
           throw RollbackError
         }
 
@@ -500,7 +500,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   }
 
   private def recordAlternatives(alternatives: List[_]): Unit =
-    (if (_currentLevel == null) Stats.top else Stats.nested).alternatives += alternatives.size
+    (if (_currentLevel == null) Stats.top else Stats.nested).nn.alternatives += alternatives.size
 
   //////////// per-attempt logic
 
@@ -543,7 +543,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   private def nestedBegin(child: TxnLevelImpl, reusedReadThreshold: Int): Unit = {
     // link to child races with remote rollback. pushIfActive detects the race
     // and returns false
-    if (!_currentLevel.pushIfActive(child)) {
+    if (!_currentLevel.nn.pushIfActive(child)) {
       child.forceRollback(this.status.asInstanceOf[RolledBack].cause)
       throw RollbackError
     }
@@ -569,8 +569,8 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     try {
       block(this)
     } catch {
-      case x if x != RollbackError && !_currentLevel.executor.isControlFlow(x) =>
-        _currentLevel.forceRollback(UncaughtExceptionCause(x))
+      case x if x != RollbackError && !_currentLevel.nn.executor.isControlFlow(x) =>
+        _currentLevel.nn.forceRollback(UncaughtExceptionCause(x))
         null.asInstanceOf[Z]
     }
   }
@@ -590,7 +590,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   //////////// completion
 
   private def nestedComplete(): Status = {
-    val child = _currentLevel
+    val child: TxnLevelImpl = _currentLevel.nn
     if (child.attemptMerge()) {
       // child was successfully merged
       mergeAccessHistory()
@@ -629,7 +629,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   private def finishTopLevelCommit(): Unit = {
     resetAccessHistory()
     val handlers = resetCallbacks()
-    val exec = _currentLevel.executor
+    val exec = _currentLevel.nn.executor
     detach()
 
     val f = _pendingFailure
@@ -640,7 +640,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   private def finishTopLevelRollback(s: Status, c: RollbackCause): Unit = {
     rollbackAccessHistory(_slot, c)
     val handlers = rollbackCallbacks()
-    val exec = _currentLevel.executor
+    val exec = _currentLevel.nn.executor
     detach()
 
     val f = _pendingFailure
@@ -653,7 +653,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     val handlers = rollbackCallbacks()
 
     // don't detach, but we do need to give up the current level
-    val exec = _currentLevel.executor
+    val exec = _currentLevel.nn.executor
     _currentLevel = null
     assert(writeCount == 0)
 
@@ -663,7 +663,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     if (_pendingFailure != null) {
       // scuttle the retry
       takeRetrySet(_slot)
-      val f = _pendingFailure
+      val f = _pendingFailure.nn
       _pendingFailure = null
       throw f
     }
@@ -677,7 +677,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   }
 
   private def attemptTopLevelComplete(): Boolean = {
-    val root = _currentLevel
+    val root = _currentLevel.nn
 
     fireBeforeCommitCallbacks()
 
@@ -715,7 +715,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
         return false
     }
 
-    _pendingFailure = fireWhileCommittingCallbacks(_currentLevel.executor)
+    _pendingFailure = fireWhileCommittingCallbacks(_currentLevel.nn.executor)
     commitWrites(cv)
     root.setCommitted()
 
@@ -753,9 +753,9 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   private def consultExternalDecider(): Boolean = {
     try {
       if (!externalDecider.shouldCommit(this))
-        _currentLevel.forceRollback(OptimisticFailureCause(Sym("external_decision"), None))
+        _currentLevel.nn.forceRollback(OptimisticFailureCause(Sym("external_decision"), None))
     } catch {
-      case x: Throwable => _currentLevel.forceRollback(UncaughtExceptionCause(x))
+      case x: Throwable => _currentLevel.nn.forceRollback(UncaughtExceptionCause(x))
     }
     this.status eq Prepared
   }
@@ -797,15 +797,15 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     i = bargeCount - 1
     while (i >= 0) {
       val handle = bargeHandle(i)
-      val m = handle.meta
+      val m = handle.nn.meta
 
       if (changing(m)) {
         // a handle sharing this base and metaOffset must also be present in
         // the write buffer, so we should bump the version number
-        handle.meta = withCommit(m, cv)
+        handle.nn.meta = withCommit(m, cv)
       } else {
         // this was only a pessimistic read, no need to bump the version
-        rollbackHandle(handle, _slot, m)
+        rollbackHandle(handle.nn, _slot, m)
       }
 
       i -= 1
@@ -838,7 +838,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   }
 
   /** Returns the name of the problem on failure, null on success. */
-  private def checkRead(handle: Handle[_], ver: CCSTM.Version): Sym = {
+  private def checkRead(handle: Handle[_], ver: CCSTM.Version): Sym | Null = {
     (while (true) {
       val m1 = handle.meta
       if (!changing(m1) || owner(m1) == _slot) {
@@ -904,7 +904,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   }
 
   protected def forceRollback(cause: RollbackCause): Unit =
-    _currentLevel.forceRollback(cause)
+    _currentLevel.nn.forceRollback(cause)
 
   @throws(classOf[InterruptedException])
   protected def weakAwaitUnowned(handle: Handle[_], m0: Meta): Unit =

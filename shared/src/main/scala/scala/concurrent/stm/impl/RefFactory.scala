@@ -25,13 +25,13 @@ trait RefFactory {
   def newRef[A : ClassTag](v0: A): Ref[A]
 
   def newTxnLocal[A](init: => A,
-                     initialValue: InTxn => A,
-                     beforeCommit: InTxn => Unit,
-                     whilePreparing: InTxnEnd => Unit,
-                     whileCommitting: InTxnEnd => Unit,
-                     afterCommit: A => Unit,
-                     afterRollback: Txn.Status => Unit,
-                     afterCompletion: Txn.Status => Unit): TxnLocal[A]
+                     initialValue: (InTxn => A) | Null,
+                     beforeCommit: (InTxn => Unit) | Null,
+                     whilePreparing: (InTxnEnd => Unit) | Null,
+                     whileCommitting: (InTxnEnd => Unit) | Null,
+                     afterCommit: (A => Unit) | Null,
+                     afterRollback: (Txn.Status => Unit) | Null,
+                     afterCompletion: (Txn.Status => Unit) | Null): TxnLocal[A]
 
   def newTArray[A : ClassTag](length: Int): TArray[A]
   def newTArray[A : ClassTag](xs: IterableOnce[A]): TArray[A]

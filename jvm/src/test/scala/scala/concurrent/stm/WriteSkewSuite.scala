@@ -19,7 +19,7 @@ class WriteSkewSuite extends AnyFunSuite {
     val refs = Array(Ref(0), Ref(0))
     val threads = new Array[Thread](2)
 
-    @volatile var failure: Throwable = null
+    @volatile var failure: Throwable | Null = null
     for (id <- 0 to 1) {
       threads(id) = new Thread("write skew #" + id) {
         val self = refs(id)
@@ -53,7 +53,7 @@ class WriteSkewSuite extends AnyFunSuite {
     for (t <- threads) t.join()
 
     if (null != failure)
-      throw failure
+      throw failure.nn
     val elapsed = System.currentTimeMillis - begin
     println("writeSkew(" + (2 * incrCount) + "): " + elapsed + " millis total")
   }

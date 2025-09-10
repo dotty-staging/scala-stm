@@ -34,7 +34,7 @@ private[ccstm] class CommitBarrierImpl(timeoutNanos: Long) extends CommitBarrier
   class MemberImpl(var executor: TxnExecutor) extends Member with Txn.ExternalDecider {
 
     @volatile private var state: State = Active
-    @volatile private var target: NestingLevel = null
+    @volatile private var target: NestingLevel | Null = null
 
     override def commitBarrier: CommitBarrierImpl = CommitBarrierImpl.this
 
@@ -129,7 +129,7 @@ private[ccstm] class CommitBarrierImpl(timeoutNanos: Long) extends CommitBarrier
       true
     }
 
-    private def shouldCommit_nl(): Txn.RollbackCause = {
+    private def shouldCommit_nl(): Txn.RollbackCause | Null = {
       if (state == Active) {
         state = MemberWaiting
         waitingCount += 1

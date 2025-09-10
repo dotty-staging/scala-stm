@@ -182,7 +182,7 @@ class TxnLocalSuite extends AnyFunSuite {
 
   test("first initialValue in whileCommitting handler") {
     val tl = TxnLocal(initialValue = { _ => 10 })
-    var failure: Throwable = null
+    var failure: Throwable | Null = null
     val handler = { (_: Txn.Status, x: Throwable) => failure = x }
     val x = Ref("abc")
     atomic.withPostDecisionFailureHandler(handler) { implicit txn =>
@@ -246,7 +246,7 @@ class TxnLocalSuite extends AnyFunSuite {
   }
 
   test("auto-register afterRollback") {
-    var result: Txn.Status = null
+    var result: Txn.Status | Null = null
     val tl = TxnLocal(10, afterRollback = { result = _ })
     intercept[NotImplementedError] {
       atomic { implicit txn =>
@@ -258,7 +258,7 @@ class TxnLocalSuite extends AnyFunSuite {
   }
 
   test("auto-register afterCompletion - commit") {
-    var result: Txn.Status = null
+    var result: Txn.Status | Null = null
     val tl = TxnLocal(10, afterCompletion = { result = _ })
     atomic { implicit txn =>
       tl() = 20
@@ -267,7 +267,7 @@ class TxnLocalSuite extends AnyFunSuite {
   }
 
   test("auto-register afterCompletion - rollback") {
-    var result: Txn.Status = null
+    var result: Txn.Status | Null = null
     val tl = TxnLocal(10, afterCompletion = { result = _ })
     intercept[ArrayIndexOutOfBoundsException] {
       atomic { implicit txn =>

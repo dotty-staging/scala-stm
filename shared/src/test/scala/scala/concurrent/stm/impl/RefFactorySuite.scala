@@ -6,6 +6,7 @@ package impl
 import org.scalatest.funsuite.AnyFunSuite
 
 import scala.reflect.ClassTag
+import scala.language.unsafeNulls
 
 /*
   To run only this suite:

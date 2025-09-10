@@ -10,16 +10,16 @@ private[stm] object HashTrieTMap {
   def empty[A, B]: TMap[A, B] = new HashTrieTMap(Ref(TxnHashTrie.emptyMapNode[A, B]).single)
 
   def newBuilder[A, B]: mutable.Builder[(A, B), TMap[A, B]] = new mutable.Builder[(A, B), TMap[A, B]] {
-    var root: TxnHashTrie.BuildingNode[A, B] = TxnHashTrie.emptyMapBuildingNode[A, B]
+    var root: TxnHashTrie.BuildingNode[A, B] | Null = TxnHashTrie.emptyMapBuildingNode[A, B]
 
     def clear(): Unit = { root = TxnHashTrie.emptyMapBuildingNode[A, B] }
 
-    def addOne(elem: (A, B)): this.type = { root = TxnHashTrie.buildingPut(root, elem._1, elem._2) ; this }
+    def addOne(elem: (A, B)): this.type = { root = TxnHashTrie.buildingPut(root.nn, elem._1, elem._2) ; this }
 
     def result(): TMap[A, B] = {
       val r = root
       root = null
-      new HashTrieTMap(Ref(r.endBuild).single)
+      new HashTrieTMap(Ref(r.nn.endBuild).single)
     }
   }
 }

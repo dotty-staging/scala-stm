@@ -380,7 +380,7 @@ class TMapSuite extends AnyFunSuite {
   }
 
   test("null key") {
-    val m = TMap((null : AnyRef) -> "abc", "def" -> "ghi")
+    val m = TMap((null : AnyRef | Null) -> "abc", "def" -> "ghi")
     assert(m.single.size === 2)
     assert(m.single(null) === "abc")
     assert(m.single.remove(null) === Some("abc"))

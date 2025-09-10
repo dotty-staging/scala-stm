@@ -9,7 +9,7 @@ class TxnLocalSuiteJVM extends AnyFunSuite {
   test("isolation") {
     val barrier = new java.util.concurrent.CyclicBarrier(2)
     val tl = TxnLocal("init")
-    var failure: Throwable = null
+    var failure: Throwable | Null = null
     new Thread {
       override def run(): Unit = {
         try {
@@ -41,6 +41,6 @@ class TxnLocalSuiteJVM extends AnyFunSuite {
     barrier.await
 
     if (failure != null)
-      throw failure
+      throw failure.nn
   }
 }

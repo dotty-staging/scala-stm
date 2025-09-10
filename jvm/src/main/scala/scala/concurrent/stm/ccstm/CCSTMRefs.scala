@@ -24,13 +24,13 @@ private[ccstm] object CCSTMRefs {
     def newRef[T: ClassTag](v0: T): Ref[T]= new GenericRef(v0)
 
     def newTxnLocal[A](init: => A,
-                       initialValue: InTxn => A,
-                       beforeCommit: InTxn => Unit,
-                       whilePreparing: InTxnEnd => Unit,
-                       whileCommitting: InTxnEnd => Unit,
-                       afterCommit: A => Unit,
-                       afterRollback: Txn.Status => Unit,
-                       afterCompletion: Txn.Status => Unit): TxnLocal[A] = new TxnLocalImpl(
+                       initialValue: (InTxn => A) | Null,
+                       beforeCommit: (InTxn => Unit) | Null,
+                       whilePreparing: (InTxnEnd => Unit) | Null,
+                       whileCommitting: (InTxnEnd => Unit) | Null,
+                       afterCommit: (A => Unit) | Null,
+                       afterRollback: (Txn.Status => Unit) | Null,
+                       afterCompletion: (Txn.Status => Unit) | Null): TxnLocal[A] = new TxnLocalImpl(
         init, initialValue, beforeCommit, whilePreparing, whileCommitting, afterCommit, afterRollback, afterCompletion)
 
     def newTArray[A: ClassTag](length: Int): TArray[A] = new TArrayImpl[A](length)

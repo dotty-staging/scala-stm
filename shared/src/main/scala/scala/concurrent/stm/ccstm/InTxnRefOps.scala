@@ -111,7 +111,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
     val result = f(u.value)
     if (!u.recorded) {
       val callback: NestingLevel => Unit = new Function[NestingLevel, Unit] {
-        var _latestRead: UnrecordedRead[T] = u
+        var _latestRead: UnrecordedRead[T] | Null = u
 
         def apply(level: NestingLevel): Unit =
           if (!isValid) {
@@ -119,7 +119,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
           }
 
         private def isValid: Boolean = {
-          if (_latestRead == null || _latestRead.stillValid)
+          if (_latestRead == null || _latestRead.nn.stillValid)
             return true
 
           val m1 = handle.meta
@@ -135,7 +135,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
           // reread, and see if that changes the result
           _latestRead = unrecordedRead(handle)
 
-          result == f(_latestRead.value)
+          result == f(_latestRead.nn.value)
         }
       }
 
@@ -160,7 +160,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
     val snapshot = u.value
     if (!u.recorded) {
       val callback: NestingLevel => Unit = new Function[NestingLevel, Unit] {
-        var _latestRead: UnrecordedRead[T] = u
+        var _latestRead: UnrecordedRead[T] | Null = u
 
         def apply(level: NestingLevel): Unit = {
           if (!isValid)
@@ -168,7 +168,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
         }
 
         private def isValid: Boolean = {
-          if (_latestRead == null || _latestRead.stillValid)
+          if (_latestRead == null || _latestRead.nn.stillValid)
             return true
 
           val m1 = handle.meta
@@ -184,7 +184,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
           // reread, and see if that changes the result
           _latestRead = unrecordedRead(handle)
 
-          equiv(snapshot, _latestRead.value)
+          equiv(snapshot, _latestRead.nn.value)
         }
       }
 

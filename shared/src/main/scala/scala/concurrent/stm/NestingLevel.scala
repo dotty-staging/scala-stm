@@ -32,7 +32,7 @@ trait NestingLevel {
   def executor: TxnExecutor
 
   /** Returns the nearest enclosing nesting level, if any. */
-  def parent: Option[NestingLevel]
+  def parent: Option[NestingLevel | Null]
 
   /** Returns the outermost enclosing nested transaction context, or this
    *  instance if it is the outermost nesting level.  It is always true that

@@ -28,9 +28,9 @@ private[ccstm] class RetrySet(val size: Int,
     val actualElapsed = System.nanoTime - begin
 
     if (Stats.top != null) {
-      Stats.top.retrySet += size
+      Stats.top.retrySet.nn += size
       val millis = TimeUnit.NANOSECONDS.toMillis(actualElapsed)
-      Stats.top.retryWaitElapsed += millis.asInstanceOf[Int]
+      Stats.top.retryWaitElapsed.nn += millis.asInstanceOf[Int]
     }
 
     // to cause the proper retryFor to wake up we need to present an illusion

@@ -46,10 +46,10 @@ trait STMSelector {
 
 
   /** May be a String class name, an STMImpl, or null */
-  @volatile private var explicitChoice: AnyRef = null
+  @volatile private var explicitChoice: AnyRef | Null  = null
 
   private[impl] def createInstance(): STMImpl = {
-    var choice: AnyRef = System.getProperty("scala.stm.impl")
+    var choice: AnyRef | Null = System.getProperty("scala.stm.impl")
 
     if (choice == null)
       choice = explicitChoice

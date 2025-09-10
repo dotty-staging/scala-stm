@@ -69,7 +69,7 @@ class MaybeTxnSuite extends AnyFunSuite {
   }
 
   test("Static vs dynamic lookup") {
-    implicit var t0: InTxn = null
+    implicit var t0: InTxn = null.asInstanceOf[InTxn]
     val n0 = atomic { t =>
       t0 = t
       assert(Txn.findCurrent === Some(t))

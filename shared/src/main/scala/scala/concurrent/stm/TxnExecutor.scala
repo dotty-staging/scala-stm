@@ -108,7 +108,7 @@ trait TxnExecutor {
    *    }
    *  }}}
    */
-  def unrecorded[Z](block: InTxn => Z, outerFailure: (RollbackCause => Z) = null)(implicit mt: MaybeTxn): Z
+  def unrecorded[Z](block: InTxn => Z, outerFailure: (RollbackCause => Z) | Null = null)(implicit mt: MaybeTxn): Z
 
   /** (rare) Associates an alternative atomic block with the current thread.
    *  The next call to `apply` will consider `block` to be an alternative.

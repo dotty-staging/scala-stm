@@ -11,22 +11,22 @@ private[stm] object HashTrieTSet {
   def empty[A]: TSet[A] = new HashTrieTSet(Ref(TxnHashTrie.emptySetNode[A]).single)
 
   def newBuilder[A]: mutable.Builder[A, TSet[A]] = new mutable.Builder[A, TSet[A]] {
-    var root: SetBuildingNode[A] = TxnHashTrie.emptySetBuildingNode[A]
+    var root: SetBuildingNode[A] | Null  = TxnHashTrie.emptySetBuildingNode[A]
 
     def clear(): Unit = { root = TxnHashTrie.emptySetBuildingNode[A] }
 
-    def addOne(elem: A): this.type = { root = TxnHashTrie.buildingAdd(root, elem) ; this }
+    def addOne(elem: A): this.type = { root = TxnHashTrie.buildingAdd(root.nn, elem) ; this }
 
     def result(): TSet[A] = {
       val r = root
       root = null
-      new HashTrieTSet(Ref(r.endBuild).single)
+      new HashTrieTSet(Ref(r.nn.endBuild).single)
     }
   }
 }
 
 private[skel] class HashTrieTSet[A] private (root0: Ref.View[TxnHashTrie.SetNode[A]]
-                                              ) extends TxnHashTrie[A, AnyRef](root0) with TSetViaClone[A] {
+                                              ) extends TxnHashTrie[A, AnyRef | Null](root0) with TSetViaClone[A] {
 
   //// construction
 

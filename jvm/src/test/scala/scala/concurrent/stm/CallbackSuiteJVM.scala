@@ -66,7 +66,7 @@ class CallbackSuiteJVM extends AnyFunSuite {
     val numPutsPerThread = 100000
     val startingGate = new java.util.concurrent.CountDownLatch(1)
     val active = Ref(numThreads)
-    val failure = Ref(null : Throwable)
+    val failure = Ref(null : Throwable | Null)
 
     val x = Ref(0)
     val notifier = new java.util.concurrent.LinkedTransferQueue[Int]()
@@ -103,6 +103,6 @@ class CallbackSuiteJVM extends AnyFunSuite {
     assert(EOF === notifier.take())
 
     if (failure.single() != null)
-      throw failure.single()
+      throw failure.single().nn
   }
 }

@@ -52,13 +52,13 @@ object TxnLocal {
    *  discarded if the block is rolled back.
    */
   def apply[A](init: => A = null.asInstanceOf[A],
-               initialValue: InTxn => A = null,
-               beforeCommit: InTxn => Unit = null,
-               whilePreparing: InTxnEnd => Unit = null,
-               whileCommitting: InTxnEnd => Unit = null,
-               afterCommit: A => Unit = null,
-               afterRollback: Txn.Status => Unit = null,
-               afterCompletion: Txn.Status => Unit = null): TxnLocal[A] = {
+               initialValue: (InTxn => A) | Null = null,
+               beforeCommit: (InTxn => Unit) | Null = null,
+               whilePreparing: (InTxnEnd => Unit) | Null = null,
+               whileCommitting: (InTxnEnd => Unit) | Null = null,
+               afterCommit: (A => Unit) | Null = null,
+               afterRollback: (Txn.Status => Unit) | Null = null,
+               afterCompletion: (Txn.Status => Unit) | Null = null): TxnLocal[A] = {
     impl.STMImpl.instance.newTxnLocal(
       init, initialValue, beforeCommit, whilePreparing, whileCommitting, afterCommit, afterRollback, afterCompletion)
   }

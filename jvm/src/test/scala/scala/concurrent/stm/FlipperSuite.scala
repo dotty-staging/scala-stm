@@ -246,7 +246,7 @@ class FlipperSuite extends AnyFunSuite {
     for (sync <- 0 until config.syncCount) {
       val tasks = for (thread <- 0 until config.threadCount) yield {
         new FlipperTask(config, A, P, false, thread, sync) {
-          implicit var txn: InTxn = null
+          implicit var txn: InTxn = null.asInstanceOf[InTxn]
 
           def read[T](ref: Ref[T]): T = ref()
 
@@ -258,7 +258,7 @@ class FlipperSuite extends AnyFunSuite {
               txn = t
               task
             }
-            txn = null
+            txn = null.asInstanceOf[InTxn]
           }
         }
       }
@@ -269,7 +269,7 @@ class FlipperSuite extends AnyFunSuite {
 
   private def parallelRun(tasks: Iterable[() => Unit]): Unit = {
     val barrier = new CyclicBarrier(tasks.size)
-    var failure: Throwable = null
+    var failure: Throwable | Null = null
     val threads = for (task <- tasks.toList) yield new Thread {
       override def run(): Unit = {
         barrier.await
@@ -285,6 +285,6 @@ class FlipperSuite extends AnyFunSuite {
     for (t <- threads) t.start()
     for (t <- threads) t.join()
     if (null != failure)
-      throw failure
+      throw failure.nn
   }
 }

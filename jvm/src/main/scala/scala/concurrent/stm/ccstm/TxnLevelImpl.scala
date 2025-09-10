@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicReferenceFieldUpdater
 
 import scala.annotation.tailrec
 import scala.concurrent.stm.skel.{AbstractNestingLevel, RollbackError}
+import scala.language.unsafeNulls
 
 private[ccstm] object TxnLevelImpl {
 
@@ -47,21 +48,21 @@ private[ccstm] object TxnLevelImpl {
  */
 private[ccstm] class TxnLevelImpl(val txn: InTxnImpl,
                                   val executor: TxnExecutor,
-                                  val parUndo: TxnLevelImpl,
+                                  val parUndo: TxnLevelImpl | Null,
                                   val phantom: Boolean)
   extends AccessHistory.UndoLog with AbstractNestingLevel {
   import TxnLevelImpl._
   import scala.concurrent.blocking
 
   // this is the first non-hidden parent
-  val parLevel: AbstractNestingLevel = if (parUndo == null || !parUndo.phantom) parUndo else parUndo.parLevel
+  val parLevel: AbstractNestingLevel | Null = if (parUndo == null || !parUndo.phantom) parUndo else parUndo.parLevel
 
   val root: AbstractNestingLevel = if (parLevel == null) this else parLevel.root
 
   /** The transaction attempt on which this transaction is blocked, if any.
    *  Only set for roots.
    */
-  @volatile private var _blockedBy: TxnLevelImpl = null
+  @volatile private var _blockedBy: TxnLevelImpl | Null = null
 
   /** To make `requireActive` more efficient we store the raw state of
    *  `Txn.Active` as null.  If the raw state is a `TxnLevelImpl`, then that
@@ -70,7 +71,7 @@ private[ccstm] class TxnLevelImpl(val txn: InTxnImpl,
    *  the interned string value "merged" to indicate that the status is now in
    *  lock-step with the parent.
    */
-  @volatile private var _state: AnyRef = null
+  @volatile private var _state: AnyRef | Null = null
 
   private def newStateUpdater: AtomicReferenceFieldUpdater[TxnLevelImpl, AnyRef] = {
     AtomicReferenceFieldUpdater.newUpdater(classOf[TxnLevelImpl], classOf[AnyRef], "_state")
@@ -89,7 +90,7 @@ private[ccstm] class TxnLevelImpl(val txn: InTxnImpl,
     if (raw == null)
       Txn.Active // we encode active as null to make requireActive checks smaller
     else if (raw eq "merged")
-      parUndo.status
+      parUndo.nn.status
     else if (raw.isInstanceOf[TxnLevelImpl])
       Txn.Active // child is active
     else
@@ -167,7 +168,7 @@ private[ccstm] class TxnLevelImpl(val txn: InTxnImpl,
    *  has been rolled back.
    */
   @throws(classOf[InterruptedException])
-  def awaitCompleted(waiter: TxnLevelImpl, debugInfo: Any): Unit = {
+  def awaitCompleted(waiter: TxnLevelImpl | Null, debugInfo: Any): Unit = {
     assert(parUndo == null)
 
     _waiters = true
@@ -235,7 +236,7 @@ private[ccstm] class TxnLevelImpl(val txn: InTxnImpl,
 
     // We must use CAS to unlink ourselves from our parent, because we race
     // with remote cancels.
-    if (parUndo._state eq this)
+    if (parUndo.nn._state eq this)
       stateUpdater.compareAndSet(parUndo, this, null)
 
     f
@@ -265,7 +266,7 @@ private[ccstm] class TxnLevelImpl(val txn: InTxnImpl,
         rollbackImpl(rb) // retry
     } else if (raw eq "merged") {
       // we are now taking our status from our parent
-      parUndo.rollbackImpl(rb)
+      parUndo.nn.rollbackImpl(rb)
     } else if (raw.isInstanceOf[TxnLevelImpl]) {
       // roll back the child first, then retry
       raw.asInstanceOf[TxnLevelImpl].rollbackImpl(rb)

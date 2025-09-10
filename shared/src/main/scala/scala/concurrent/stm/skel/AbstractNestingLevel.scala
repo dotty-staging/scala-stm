@@ -5,10 +5,10 @@ package skel
 
 private[stm] trait AbstractNestingLevel extends NestingLevel {
   def txn: AbstractInTxn
-  def parLevel: AbstractNestingLevel
+  def parLevel: AbstractNestingLevel | Null
   override def root: AbstractNestingLevel
 
-  def parent: Option[NestingLevel] = Option(parLevel)
+  def parent: Option[NestingLevel | Null] = Option(parLevel)
 
   private[skel] var _beforeCommitSize = 0
   private[skel] var _whileValidatingSize = 0

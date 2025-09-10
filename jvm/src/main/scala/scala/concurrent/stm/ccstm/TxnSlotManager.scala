@@ -7,7 +7,7 @@ package ccstm
 import java.util.concurrent.atomic.AtomicReferenceArray
 
 
-private case class SlotLock(txn: AnyRef, refCount: Int)
+private case class SlotLock(txn: AnyRef | Null, refCount: Int)
 
 /** This class manages a mapping from active transaction to a bounded integral
  *  range, so that transaction identities to be packed into some of the bits of
@@ -55,7 +55,7 @@ private[ccstm] final class TxnSlotManager[T <: AnyRef](range: Int, reservedSlots
    */
   def lookup(slot:Int): T = unwrap(slots.get(slot))
 
-  private def unwrap(e: AnyRef): T = {
+  private def unwrap(e: AnyRef | Null): T = {
     e match {
       case SlotLock(txn, _) => txn.asInstanceOf[T]
       case txn => txn.asInstanceOf[T]
@@ -66,7 +66,7 @@ private[ccstm] final class TxnSlotManager[T <: AnyRef](range: Int, reservedSlots
    *  `endLookup`.
    */
   def beginLookup(slot: Int): T = {
-    var e: AnyRef = null
+    var e: AnyRef | Null  = null
     while ({
       e = slots.get(slot)
 
@@ -76,7 +76,7 @@ private[ccstm] final class TxnSlotManager[T <: AnyRef](range: Int, reservedSlots
     unwrap(e)
   }
 
-  private def locked(e: AnyRef): AnyRef = {
+  private def locked(e: AnyRef | Null): AnyRef = {
     e match {
       case SlotLock(txn, rc) => SlotLock(txn, rc + 1)
       case txn => SlotLock(txn, 1)
@@ -87,7 +87,7 @@ private[ccstm] final class TxnSlotManager[T <: AnyRef](range: Int, reservedSlots
     if (null != observed) release(slot)
 
   def release(slot: Int): Unit = {
-    var e: AnyRef = null
+    var e: AnyRef | Null  = null
     while ({
       e = slots.get(slot)
 
@@ -95,7 +95,7 @@ private[ccstm] final class TxnSlotManager[T <: AnyRef](range: Int, reservedSlots
     }) ()
   }
 
-  private def unlocked(e: AnyRef): AnyRef = {
+  private def unlocked(e: AnyRef | Null): AnyRef | Null = {
     e match {
       case SlotLock(txn, 1) => txn
       case SlotLock(txn, rc) => SlotLock(txn, rc - 1)

@@ -80,7 +80,7 @@ private[stm] class CallbackList[A] {
   /** Sets the size of this callback list to `newSize`, and returns a the
    *  discarded handlers.
    */
-  def truncate(newSize: Int): Array[A => Unit] = {
+  def truncate(newSize: Int): Array[A => Unit] | Null = {
     if (_size == newSize) {
       // nothing to do
       null

@@ -20,5 +20,5 @@ trait TxnContext {
    *  committing on the current thread, `null` otherwise.  Always performs a
    *  dynamic lookup. 
    */
-  def dynCurrentOrNull: InTxn
+  def dynCurrentOrNull: InTxn | Null
 }

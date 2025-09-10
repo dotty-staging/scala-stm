@@ -5,6 +5,7 @@ package skel
 
 import scala.annotation.tailrec
 import scala.reflect.ClassTag
+import scala.language.unsafeNulls
 
 /** `TxnHashTrie` implements a transactional mutable hash trie using Ref-s,
  *  with lazy cloning to allow efficient snapshots.  Fundamental operations are
@@ -60,12 +61,12 @@ private[skel] object TxnHashTrie {
     def endBuild: Node[A, B]
   }
 
-  type SetNode[A] = Node[A, AnyRef]
-  type SetBuildingNode[A] = BuildingNode[A, AnyRef]
+  type SetNode[A] = Node[A, AnyRef | Null]
+  type SetBuildingNode[A] = BuildingNode[A, AnyRef | Null]
 
   /** If used by a Set, values will be null. */
   final class Leaf[A, B](val hashes: Array[Int],
-                         val kvs: Array[AnyRef]) extends Node[A, B] with BuildingNode[A, B] {
+                         val kvs: Array[AnyRef | Null]) extends Node[A, B] with BuildingNode[A, B] {
 
     def endBuild: Node[A, B] = this
 

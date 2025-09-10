@@ -43,10 +43,10 @@ private[ccstm] object CCSTM extends GV6 {
   val wakeupManager = new WakeupManager // default size
 
   /** Hashes `base` with `offset`. */
-  def hash(base: AnyRef, offset: Int): Int = hash(base) ^ (0x40108097 * offset)
+  def hash(base: AnyRef | Null, offset: Int): Int = hash(base) ^ (0x40108097 * offset)
 
   /** Hashes `base` using its identity hash code. */
-  def hash(base: AnyRef): Int = {
+  def hash(base: AnyRef | Null): Int = {
     val h = System.identityHashCode(base)
     // multiplying by -127 is recommended by java.util.IdentityHashMap
     h - (h << 7)
@@ -171,7 +171,7 @@ private[ccstm] object CCSTM extends GV6 {
    *  called before waiting for a transaction.
    */
   @throws(classOf[InterruptedException])
-  def weakAwaitUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
+  def weakAwaitUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl | Null): Unit = {
     if (owner(m0) == nonTxnSlot)
       weakAwaitNonTxnUnowned(handle, m0, currentTxn)
     else
@@ -179,7 +179,7 @@ private[ccstm] object CCSTM extends GV6 {
   }
 
   @throws(classOf[InterruptedException])
-  private def weakAwaitNonTxnUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
+  private def weakAwaitNonTxnUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl | Null): Unit = {
     // Non-transaction owners only set the changing bit for a short time (no
     // user code and no loops), so we just wait them out.  Previously we used
     // the wakeup mechanism, but that requires all non-txn lock releases to use
@@ -205,7 +205,7 @@ private[ccstm] object CCSTM extends GV6 {
   }
 
   @throws(classOf[InterruptedException])
-  private def weakAwaitTxnUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
+  private def weakAwaitTxnUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl | Null): Unit = {
     if (null == currentTxn) {
       // Spin a bit, but only from a non-txn context.  If this is a txn context
       // We need to roll ourself back ASAP if that is the proper resolution.
@@ -323,8 +323,9 @@ private[ccstm] object CCSTM extends GV6 {
  *  @author Nathan Bronson
  */
 class CCSTM extends CCSTMExecutor with impl.STMImpl with CCSTMRefs.Factory {
-  def findCurrent(implicit mt: MaybeTxn): Option[InTxn] = Option(InTxnImpl.currentOrNull)
-  def dynCurrentOrNull: InTxn = InTxnImpl.dynCurrentOrNull
+  def findCurrent(implicit mt: MaybeTxn): Option[InTxn] = 
+    if (InTxnImpl.currentOrNull == null) then None else Option(InTxnImpl.currentOrNull.nn)
+  def dynCurrentOrNull: InTxn | Null = InTxnImpl.dynCurrentOrNull
 
   def newCommitBarrier(timeout: Long, unit: TimeUnit): CommitBarrier =
     new CommitBarrierImpl(unit.toNanos(timeout))

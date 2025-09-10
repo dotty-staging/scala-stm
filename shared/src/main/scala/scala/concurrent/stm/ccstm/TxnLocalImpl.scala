@@ -6,13 +6,13 @@ package ccstm
 // TxnLocalImpl
 
 private[ccstm] class TxnLocalImpl[A](init: => A,
-                                     initialValue: InTxn => A,
-                                     beforeCommit: InTxn => Unit,
-                                     whilePreparing: InTxnEnd => Unit,
-                                     whileCommitting: InTxnEnd => Unit,
-                                     afterCommit: A => Unit,
-                                     afterRollback: Txn.Status => Unit,
-                                     afterCompletion: Txn.Status => Unit) extends Handle[A] with TxnLocal[A] {
+                                     initialValue: (InTxn => A) | Null,
+                                     beforeCommit: (InTxn => Unit) | Null,
+                                     whilePreparing: (InTxnEnd => Unit) | Null,
+                                     whileCommitting: (InTxnEnd => Unit) | Null,
+                                     afterCommit: (A => Unit) | Null,
+                                     afterRollback: (Txn.Status => Unit) | Null,
+                                     afterCompletion: (Txn.Status => Unit) | Null) extends Handle[A] with TxnLocal[A] {
 
   //////// stateless Handle
 

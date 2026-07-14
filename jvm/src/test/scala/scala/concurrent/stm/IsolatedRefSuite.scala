@@ -61,7 +61,7 @@ class IsolatedRefSuite extends AnyFunSuite {
     def compareAndSet(before: A, after: A): Boolean = {
       if (get == before) { set(after) ; true } else false
     }
-    def compareAndSetIdentity[B <: A with AnyRef](before: B, after: A): Boolean = {
+    def compareAndSetIdentity[B <: A & AnyRef](before: B, after: A): Boolean = {
       if (before eq get.asInstanceOf[AnyRef]) { set(after) ; true } else false
     }
     def transform(f: A => A): Unit = ref.transform(f)
@@ -99,7 +99,7 @@ class IsolatedRefSuite extends AnyFunSuite {
     def trySet(v: A): Boolean = wrap { view.trySet(v) }
     def swap(v: A): A = wrap { view.swap(v) }
     def compareAndSet(before: A, after: A): Boolean = wrap { view.compareAndSet(before, after) }
-    def compareAndSetIdentity[B <: A with AnyRef](before: B, after: A): Boolean = wrap { view.compareAndSetIdentity(before, after) }
+    def compareAndSetIdentity[B <: A & AnyRef](before: B, after: A): Boolean = wrap { view.compareAndSetIdentity(before, after) }
     def transform(f: A => A): Unit = wrap { view.transform(f) }
     def getAndTransform(f: A => A): A = wrap { view.getAndTransform(f) }
     def transformAndGet(f: A => A): A = wrap { view.transformAndGet(f) }

@@ -359,7 +359,7 @@ private[ccstm] object NonTxn {
   }
 
   @throws(classOf[InterruptedException])
-  def compareAndSetIdentity[T, R <: AnyRef with T](handle: Handle[T], before: R, after: T): Boolean = {
+  def compareAndSetIdentity[T, R <: AnyRef & T](handle: Handle[T], before: R, after: T): Boolean = {
     // try to acquire exclusive ownership
     val m0 = handle.meta
     if (owner(m0) != unownedSlot) {
@@ -380,7 +380,7 @@ private[ccstm] object NonTxn {
   }
 
   @throws(classOf[InterruptedException])
-  private def invisibleCASI[T, R <: T with AnyRef](handle: Handle[T], before: R, after: T): Boolean = {
+  private def invisibleCASI[T, R <: T & AnyRef](handle: Handle[T], before: R, after: T): Boolean = {
     if (before eq get(handle).asInstanceOf[AnyRef]) {
       // CASI is different than CAS, because we don't have to invoke user code to
       // perform the comparison

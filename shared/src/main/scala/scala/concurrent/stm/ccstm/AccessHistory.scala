@@ -41,7 +41,7 @@ private[ccstm] object AccessHistory {
     protected def writeAppend[T](handle: Handle[T], freshOwner: Boolean, v: T): Unit
     protected def writeUpdate[T](i: Int, v: T): Unit
     protected def swap[T](handle: Handle[T], freshOwner: Boolean, value: T): T
-    protected def compareAndSetIdentity[T, R <: T with AnyRef](
+    protected def compareAndSetIdentity[T, R <: T & AnyRef](
         handle: Handle[T], freshOwner: Boolean, before: R, after: T): Boolean
     protected def getAndTransform[T](handle: Handle[T], freshOwner: Boolean, func: T => T): T
     protected def transformAndGet[T](handle: Handle[T], freshOwner: Boolean, func: T => T): T
@@ -523,7 +523,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
     before
   }
 
-  protected def compareAndSetIdentity[T, R <: T with AnyRef](
+  protected def compareAndSetIdentity[T, R <: T & AnyRef](
       handle: Handle[T], freshOwner: Boolean, before: R, after: T): Boolean = {
     val i = findOrAllocate(handle, freshOwner)
     val v0 = getWriteSpecValue[T](i)

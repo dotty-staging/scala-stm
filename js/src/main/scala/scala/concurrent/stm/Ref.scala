@@ -61,7 +61,7 @@ object Ref extends RefCompanion {
      *  @return true if `before` was `eq` to the previous value of the viewed
      *      `Ref`, false otherwise.
      */
-    def compareAndSetIdentity[B <: A with AnyRef](before: B, after: A): Boolean
+    def compareAndSetIdentity[B <: A & AnyRef](before: B, after: A): Boolean
 
     /** Atomically replaces the value ''v'' stored in the `Ref` with
      *  `f`(''v'').  Some `Ref` implementations may defer execution of `f` or

@@ -22,8 +22,8 @@ private[ccstm] object Handle {
           val h2 = r.handle
           (h1.base eq h2.base) && (h1.offset == h2.offset)
 
-        case r: Ref[_] => r equals this
-        case v: Ref.View[_] => v equals this
+        case r: Ref[_] => r.equals(this)
+        case v: Ref.View[_] => v.equals(this)
         case _ => false
       })
     }

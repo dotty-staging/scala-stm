@@ -12,9 +12,9 @@ private[ccstm] object AccessHistory {
    */
   trait ReadSet {
     protected def readCount: Int
-    protected def readHandle(i: Int): Handle[_]
+    protected def readHandle(i: Int): Handle[?]
     protected def readVersion(i: Int): CCSTM.Version
-    protected def recordRead(handle: Handle[_], version: CCSTM.Version): Unit
+    protected def recordRead(handle: Handle[?], version: CCSTM.Version): Unit
     protected def readLocate(index: Int): AccessHistory.UndoLog
   }
 
@@ -23,8 +23,8 @@ private[ccstm] object AccessHistory {
    */
   trait BargeSet {
     protected def bargeCount: Int
-    protected def bargeHandle(i: Int): Handle[_]
-    protected def recordBarge(handle: Handle[_]): Unit
+    protected def bargeHandle(i: Int): Handle[?]
+    protected def recordBarge(handle: Handle[?]): Unit
   }
 
   /** The operations provided by the write buffer functionality of an
@@ -32,10 +32,10 @@ private[ccstm] object AccessHistory {
    */
   trait WriteBuffer {
     protected def writeCount: Int
-    protected def getWriteHandle(i: Int): Handle[_]
+    protected def getWriteHandle(i: Int): Handle[?]
     protected def getWriteSpecValue[T](i: Int): T
     protected def wasWriteFreshOwner(i: Int): Boolean
-    protected def findWrite(handle: Handle[_]): Int
+    protected def findWrite(handle: Handle[?]): Int
     protected def stableGet[T](handle: Handle[T]): T
     protected def put[T](handle: Handle[T], freshOwner: Boolean, value: T): Unit
     protected def writeAppend[T](handle: Handle[T], freshOwner: Boolean, v: T): Unit
@@ -259,15 +259,15 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
   private final val MaxRetainedReadCapacity = 8 * InitialReadCapacity
 
   private var _rCount = 0
-  private var _rHandles: Array[Handle[_]] = null
+  private var _rHandles: Array[Handle[?]] = null
   private var _rVersions: Array[CCSTM.Version] = null
   allocateReadSet()
 
   protected def readCount: Int = _rCount
-  protected def readHandle(i: Int): Handle[_] = _rHandles(i)
+  protected def readHandle(i: Int): Handle[?] = _rHandles(i)
   protected def readVersion(i: Int): CCSTM.Version = _rVersions(i)
 
-  protected def recordRead(handle: Handle[_], version: CCSTM.Version): Unit = {
+  protected def recordRead(handle: Handle[?], version: CCSTM.Version): Unit = {
     val i = _rCount
     if (i == _rHandles.length)
       growReadSet()
@@ -277,7 +277,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
   }
 
   private def growReadSet(): Unit = {
-    _rHandles = copyTo(_rHandles, new Array[Handle[_]](_rHandles.length * 2))
+    _rHandles = copyTo(_rHandles, new Array[Handle[?]](_rHandles.length * 2))
     _rVersions = copyTo(_rVersions, new Array[CCSTM.Version](_rVersions.length * 2))
   }
 
@@ -315,7 +315,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
   }
 
   private def allocateReadSet(): Unit = {
-    _rHandles = new Array[Handle[_]](InitialReadCapacity)
+    _rHandles = new Array[Handle[?]](InitialReadCapacity)
     _rVersions = new Array[CCSTM.Version](InitialReadCapacity)
   }
 
@@ -328,13 +328,13 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
   private final val MaxRetainedBargeCapacity = 8 * InitialBargeCapacity
 
   private var _bCount = 0
-  private var _bHandles: Array[Handle[_]] = null
+  private var _bHandles: Array[Handle[?]] = null
   allocateBargeSet()
 
   protected def bargeCount: Int = _bCount
-  protected def bargeHandle(i: Int): Handle[_] = _bHandles(i)
+  protected def bargeHandle(i: Int): Handle[?] = _bHandles(i)
 
-  protected def recordBarge(handle: Handle[_]): Unit = {
+  protected def recordBarge(handle: Handle[?]): Unit = {
     val i = _bCount
     if (i == _bHandles.length)
       growBargeSet()
@@ -343,7 +343,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
   }
 
   private def growBargeSet(): Unit =
-    _bHandles = copyTo(_bHandles, new Array[Handle[_]](_bHandles.length * 2))
+    _bHandles = copyTo(_bHandles, new Array[Handle[?]](_bHandles.length * 2))
 
   private def checkpointBargeSet(): Unit =
     undoLog.prevBargeCount = _bCount
@@ -380,7 +380,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
   }
 
   private def allocateBargeSet(): Unit =
-    _bHandles = new Array[Handle[_]](InitialBargeCapacity)
+    _bHandles = new Array[Handle[?]](InitialBargeCapacity)
 
 
   //////////// write buffer
@@ -438,7 +438,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
 
   private def getRef(i: Int) = _wAnys(refI(i))
 
-  final protected def getWriteHandle(i: Int): Handle[_] = _wAnys(handleI(i)).asInstanceOf[Handle[_]]
+  final protected def getWriteHandle(i: Int): Handle[?] = _wAnys(handleI(i)).asInstanceOf[Handle[?]]
   final protected def getWriteSpecValue[T](i: Int): T   = _wAnys(specValueI(i)).asInstanceOf[T]
 
   private def getOffset(i: Int): Int = _wInts(offsetI(i))
@@ -447,7 +447,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
   final protected def wasWriteFreshOwner(i: Int): Boolean = (_wInts(nextI(i)) & 1) != 0
 
   private def setRef(i: Int, r: AnyRef): Unit = { _wAnys(refI(i)) = r }
-  private def setHandle(i: Int, h: Handle[_]): Unit = { _wAnys(handleI(i)) = h }
+  private def setHandle(i: Int, h: Handle[?]): Unit = { _wAnys(handleI(i)) = h }
 
   final private[AccessHistory] def setSpecValue[T](i: Int, v: T): Unit =
     _wAnys(specValueI(i)) = v.asInstanceOf[AnyRef]
@@ -480,7 +480,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
     }
   }
 
-  protected def findWrite(handle: Handle[_]): Int = {
+  protected def findWrite(handle: Handle[?]): Int = {
     val base = handle.base
     val offset = handle.offset
     find(base, offset, computeSlot(base, offset))
@@ -576,7 +576,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
     setSpecValue(i, value)
   }
 
-  private def findOrAllocate(handle: Handle[_], freshOwner: Boolean): Int = {
+  private def findOrAllocate(handle: Handle[?], freshOwner: Boolean): Int = {
     val base = handle.base
     val offset = handle.offset
     val slot = computeSlot(base, offset)
@@ -595,7 +595,7 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
     append(base, offset, handle, freshOwner, handle.data, slot)
   }
 
-  private def append(base: AnyRef, offset: Int, handle: Handle[_], freshOwner: Boolean, value: Any, slot: Int): Int = {
+  private def append(base: AnyRef, offset: Int, handle: Handle[?], freshOwner: Boolean, value: Any, slot: Int): Int = {
     val i = _wCount
     setRef(i, base)
     setSpecValue(i, value)
@@ -682,10 +682,10 @@ private[ccstm] abstract class AccessHistory extends AccessHistory.ReadSet with A
     _wUndoThreshold = undoLog.prevWriteThreshold
   }
 
-  protected def rollbackHandle(h: Handle[_], slot: CCSTM.Slot): Unit =
+  protected def rollbackHandle(h: Handle[?], slot: CCSTM.Slot): Unit =
     rollbackHandle(h, slot, h.meta)
 
-  protected def rollbackHandle(h: Handle[_], slot: CCSTM.Slot, m0: CCSTM.Meta): Unit = {
+  protected def rollbackHandle(h: Handle[?], slot: CCSTM.Slot, m0: CCSTM.Meta): Unit = {
     // we must use CAS because there can be concurrent pendingWaiter adds
     // and concurrent "helpers" that release the lock
     var m = m0

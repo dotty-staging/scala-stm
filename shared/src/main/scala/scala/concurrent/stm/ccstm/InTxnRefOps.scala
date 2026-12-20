@@ -24,7 +24,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
 
   protected def forceRollback(cause: RollbackCause): Unit
 
-  protected def weakAwaitUnowned(handle: Handle[_], m0: Meta): Unit
+  protected def weakAwaitUnowned(handle: Handle[?], m0: Meta): Unit
 
   //////// lock management - similar to NonTxn but we also check for remote rollback
 
@@ -36,7 +36,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
 
   /** Returns the pre-acquisition metadata. */
   @throws(classOf[InterruptedException])
-  private def acquireOwnership(handle: Handle[_]): Meta = {
+  private def acquireOwnership(handle: Handle[?]): Meta = {
     var m = handle.meta
     if (owner(m) == _slot)
       return m
@@ -49,7 +49,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
     }).asInstanceOf[Nothing]
   }
 
-  private def tryAcquireOwnership(handle: Handle[_], m0: Meta): Boolean = {
+  private def tryAcquireOwnership(handle: Handle[?], m0: Meta): Boolean = {
     owner(m0) == unownedSlot && handle.metaCAS(m0, withOwner(m0, _slot))
   }
 
@@ -427,7 +427,7 @@ private[ccstm] abstract class InTxnRefOps extends AccessHistory with AbstractInT
   // that they are proper handles, but their data and metadata aren't actually
   // backed by anything.
 
-  def txnLocalFind(local: TxnLocalImpl[_]): Int = findWrite(local)
+  def txnLocalFind(local: TxnLocalImpl[?]): Int = findWrite(local)
   def txnLocalGet[T](index: Int): T = getWriteSpecValue[T](index)
 
   def txnLocalInsert[T](local: TxnLocalImpl[T], v: T): Unit =

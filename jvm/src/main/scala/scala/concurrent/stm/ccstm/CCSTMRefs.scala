@@ -140,7 +140,7 @@ private[ccstm] object CCSTMRefs {
   private class GenericRef[A](@volatile var data: A) extends BaseRef[A] {
     @volatile var meta = 0L
     def metaCAS(m0: Long, m1: Long): Boolean = genericUpdater.compareAndSet(this, m0, m1)
-    def newMetaUpdater: AtomicLongFieldUpdater[GenericRef[_]] =
-      AtomicLongFieldUpdater.newUpdater(classOf[GenericRef[_]], "meta")
+    def newMetaUpdater: AtomicLongFieldUpdater[GenericRef[?]] =
+      AtomicLongFieldUpdater.newUpdater(classOf[GenericRef[?]], "meta")
   }
 }

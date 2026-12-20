@@ -13,7 +13,7 @@ object WakeupManager {
     def triggered: Boolean
 
     /** Returns false if triggered. */
-    def addSource(handle: Handle[_]): Boolean
+    def addSource(handle: Handle[?]): Boolean
 
     @throws(classOf[InterruptedException])
     def await(): Unit
@@ -49,7 +49,7 @@ private[ccstm] final class WakeupManager(numChannels: Int, numSources: Int) {
    *  Multiple return values may be passed to a single invocation of
    *  `trigger` by merging them with bitwise-OR.
    */
-  def prepareToTrigger(handle: Handle[_]): Long = {
+  def prepareToTrigger(handle: Handle[?]): Long = {
     val i = hash(handle.base, handle.metaOffset) & (numSources - 1)
     var z = 0L
     while ({
@@ -126,7 +126,7 @@ private[ccstm] final class WakeupManager(numChannels: Int, numSources: Int) {
     def triggered: Boolean = getState == 0
 
     /** Returns false if triggered. */
-    def addSource(handle: Handle[_]): Boolean = {
+    def addSource(handle: Handle[?]): Boolean = {
       if (triggered) {
         false
       } else {

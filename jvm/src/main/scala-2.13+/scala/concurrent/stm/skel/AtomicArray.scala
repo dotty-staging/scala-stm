@@ -116,7 +116,7 @@ object AtomicArray extends StrictOptimizedClassTagSeqFactory[AtomicArray] {
     new ofRef(new AtomicReferenceArray(elems.asInstanceOf[Array[AnyRef]]).asInstanceOf[AtomicReferenceArray[T]])
 
   def apply[T](elems: IterableOnce[T])(implicit m: ClassTag[T]): AtomicArray[T] = {
-    val array: Array[_] = elems match {
+    val array: Array[?] = elems match {
       case w: mutable.WrappedArray[_] => w.array // we're going to copy out regardless, no need to duplicate right now
       case it: Iterable[T] => it.toArray
       case _ => elems.iterator.toArray

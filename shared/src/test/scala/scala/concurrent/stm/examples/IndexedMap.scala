@@ -29,7 +29,7 @@ class IndexedMap[A, B] {
   }
 
   private val contents = TMap.empty[A, B]
-  private val indices = Ref(List.empty[Index[_]])
+  private val indices = Ref(List.empty[Index[?]])
 
   def addIndex[C](view: (A, B) => Iterable[C]): (C => Map[A, B]) = atomic { implicit txn =>
     val index = new Index(view)

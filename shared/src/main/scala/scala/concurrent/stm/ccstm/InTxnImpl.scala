@@ -499,7 +499,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     }).asInstanceOf[Nothing]
   }
 
-  private def recordAlternatives(alternatives: List[_]): Unit =
+  private def recordAlternatives(alternatives: List[?]): Unit =
     (if (_currentLevel == null) Stats.top else Stats.nested).alternatives += alternatives.size
 
   //////////// per-attempt logic
@@ -838,7 +838,7 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
   }
 
   /** Returns the name of the problem on failure, null on success. */
-  private def checkRead(handle: Handle[_], ver: CCSTM.Version): Sym = {
+  private def checkRead(handle: Handle[?], ver: CCSTM.Version): Sym = {
     (while (true) {
       val m1 = handle.meta
       if (!changing(m1) || owner(m1) == _slot) {
@@ -907,6 +907,6 @@ private[ccstm] class InTxnImpl extends InTxnRefOps {
     _currentLevel.forceRollback(cause)
 
   @throws(classOf[InterruptedException])
-  protected def weakAwaitUnowned(handle: Handle[_], m0: Meta): Unit =
+  protected def weakAwaitUnowned(handle: Handle[?], m0: Meta): Unit =
     CCSTM.weakAwaitUnowned(handle, m0, _currentLevel)
 }

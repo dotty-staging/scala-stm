@@ -46,7 +46,7 @@ trait TxnDebuggable {
   /** Helper function for generating `dbgStr` of a transactional type that
    *  can produce an iterable view.
    */
-  private[stm] def mkStringPrefix(typeName: String, values: Iterable[_], unabbrevLen: Int = 1000): String = {
+  private[stm] def mkStringPrefix(typeName: String, values: Iterable[?], unabbrevLen: Int = 1000): String = {
     val buf = new StringBuilder(typeName + "[size=" + values.size + "](")
     val iter = values.iterator
     while (iter.hasNext && buf.length < unabbrevLen - 1) {

@@ -124,7 +124,7 @@ private[ccstm] object CCSTM extends GV6 {
 
   //////////////// lock release helping
 
-  def stealHandle(handle: Handle[_], m0: Meta, owningRoot: TxnLevelImpl): Unit = {
+  def stealHandle(handle: Handle[?], m0: Meta, owningRoot: TxnLevelImpl): Unit = {
 
     // We can definitely make forward progress below at the expense of a
     // couple of extra CAS, so it is not useful for us to do a big spin with
@@ -171,7 +171,7 @@ private[ccstm] object CCSTM extends GV6 {
    *  called before waiting for a transaction.
    */
   @throws(classOf[InterruptedException])
-  def weakAwaitUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
+  def weakAwaitUnowned(handle: Handle[?], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
     if (owner(m0) == nonTxnSlot)
       weakAwaitNonTxnUnowned(handle, m0, currentTxn)
     else
@@ -179,7 +179,7 @@ private[ccstm] object CCSTM extends GV6 {
   }
 
   @throws(classOf[InterruptedException])
-  private def weakAwaitNonTxnUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
+  private def weakAwaitNonTxnUnowned(handle: Handle[?], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
     // Non-transaction owners only set the changing bit for a short time (no
     // user code and no loops), so we just wait them out.  Previously we used
     // the wakeup mechanism, but that requires all non-txn lock releases to use
@@ -205,7 +205,7 @@ private[ccstm] object CCSTM extends GV6 {
   }
 
   @throws(classOf[InterruptedException])
-  private def weakAwaitTxnUnowned(handle: Handle[_], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
+  private def weakAwaitTxnUnowned(handle: Handle[?], m0: Meta, currentTxn: TxnLevelImpl): Unit = {
     if (null == currentTxn) {
       // Spin a bit, but only from a non-txn context.  If this is a txn context
       // We need to roll ourself back ASAP if that is the proper resolution.

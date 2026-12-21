@@ -589,9 +589,9 @@ class TMapSuite extends AnyFunSuite {
     assert(m4.dbgStr.length >= 1000)
     assert(m4.dbgStr.length < 1100)
 
-    assert(m1.dbgValue.asInstanceOf[Array[_]].length === 0)
-    assert(m2.dbgValue.asInstanceOf[Array[_]].length === 1)
-    assert(m3.dbgValue.asInstanceOf[Array[_]].length === 2)
-    assert(m4.dbgValue.asInstanceOf[Array[_]].length === 10000)
+    assert(m1.dbgValue.asInstanceOf[Array[?]].length === 0)
+    assert(m2.dbgValue.asInstanceOf[Array[?]].length === 1)
+    assert(m3.dbgValue.asInstanceOf[Array[?]].length === 2)
+    assert(m4.dbgValue.asInstanceOf[Array[?]].length === 10000)
   }
 }

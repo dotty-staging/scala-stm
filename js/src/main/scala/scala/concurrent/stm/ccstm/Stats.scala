@@ -81,7 +81,7 @@ private[ccstm] object Stats {
     val explicitRetries   = new Counter
     val unrecordedTxns    = new Counter
     val optimisticRetries = new LazyCounterMap[Symbol]
-    val failures          = new LazyCounterMap[Class[_]] { override def toStr(k: Class[_]): String = k.getSimpleName }
+    val failures          = new LazyCounterMap[Class[?]] { override def toStr(k: Class[?]): String = k.getSimpleName }
     val blockingAcquires  = new Counter
     val commitReadSet     = if (isTop) new ExponentialHisto else null
     val commitBargeSet    = if (isTop) new ExponentialHisto else null

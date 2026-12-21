@@ -8,7 +8,7 @@ import scala.annotation.tailrec
 
 /** A retry set representation. */
 private[ccstm] class RetrySet(val size: Int,
-                              handles: Array[Handle[_]],
+                              handles: Array[Handle[?]],
                               versions: Array[CCSTM.Version]) {
   import CCSTM._
 
@@ -84,7 +84,7 @@ private[ccstm] class RetrySet(val size: Int,
   }
 
   @tailrec
-  private def addPendingWakeup(handle: Handle[_], ver: CCSTM.Version): Boolean = {
+  private def addPendingWakeup(handle: Handle[?], ver: CCSTM.Version): Boolean = {
     val m = handle.meta
     if (changing(m) || version(m) != ver)
       false // handle has already changed

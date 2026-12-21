@@ -13,7 +13,7 @@ import scala.annotation.tailrec
 private[ccstm] final class RetrySetBuilder {
   private final val InitialCap = 16
   private var _size = 0
-  private var _handles = new Array[Handle[_]](maxSizeForCap(InitialCap) + 1)
+  private var _handles = new Array[Handle[?]](maxSizeForCap(InitialCap) + 1)
   private var _versions = new Array[CCSTM.Version](maxSizeForCap(InitialCap) + 1)
   private var _next = new Array[Int](maxSizeForCap(InitialCap) + 1)
   private var _dispatch = new Array[Int](InitialCap)
@@ -22,13 +22,13 @@ private[ccstm] final class RetrySetBuilder {
 
   def size: Int = _size
 
-  def += (handle: Handle[_], version: CCSTM.Version): Unit = {
+  def += (handle: Handle[?], version: CCSTM.Version): Unit = {
     val slot = CCSTM.hash(handle.base, handle.offset) & (_dispatch.length - 1)
     addImpl(slot, _dispatch(slot), handle, version)
   }
 
   @tailrec
-  private def addImpl(slot: Int, i: Int, handle: Handle[_], version: CCSTM.Version): Unit = {
+  private def addImpl(slot: Int, i: Int, handle: Handle[?], version: CCSTM.Version): Unit = {
     if (i == 0)
       append(slot, handle, version)
     else if (!hEq(_handles(i - 1), handle))
@@ -36,7 +36,7 @@ private[ccstm] final class RetrySetBuilder {
     // else it is a duplicate
   }
 
-  private def append(slot: Int, handle: Handle[_], version: CCSTM.Version): Unit = {
+  private def append(slot: Int, handle: Handle[?], version: CCSTM.Version): Unit = {
     val i = _size + 1
     _size = i
     _handles(i - 1) = handle
@@ -56,7 +56,7 @@ private[ccstm] final class RetrySetBuilder {
     // reallocate
     _size = 0
     val c = _dispatch.length * 2
-    _handles = new Array[Handle[_]](maxSizeForCap(c) + 1)
+    _handles = new Array[Handle[?]](maxSizeForCap(c) + 1)
     _versions = new Array[CCSTM.Version](maxSizeForCap(c) + 1)
     _next = new Array[Int](maxSizeForCap(c) + 1)
     _dispatch = new Array[Int](c)
@@ -70,7 +70,7 @@ private[ccstm] final class RetrySetBuilder {
     }
   }
 
-  private def hEq(a: Handle[_], b: Handle[_]) = (a eq b) || ((a.base eq b.base) && (a.offset == b.offset))
+  private def hEq(a: Handle[?], b: Handle[?]) = (a eq b) || ((a.base eq b.base) && (a.offset == b.offset))
 
   def result(): RetrySet = {
     _dispatch = null

@@ -418,9 +418,9 @@ class TSetSuite extends AnyFunSuite {
     assert(s4.dbgStr.length >= 1000)
     assert(s4.dbgStr.length < 1100)
 
-    assert(s1.dbgValue.asInstanceOf[Array[_]].length === 0)
-    assert(s2.dbgValue.asInstanceOf[Array[_]].length === 1)
-    assert(s3.dbgValue.asInstanceOf[Array[_]].length === 2)
-    assert(s4.dbgValue.asInstanceOf[Array[_]].length === 10000)
+    assert(s1.dbgValue.asInstanceOf[Array[?]].length === 0)
+    assert(s2.dbgValue.asInstanceOf[Array[?]].length === 1)
+    assert(s3.dbgValue.asInstanceOf[Array[?]].length === 2)
+    assert(s4.dbgValue.asInstanceOf[Array[?]].length === 10000)
   }
 }

@@ -15,14 +15,14 @@ private[ccstm] object NonTxn {
   //////////////// lock waiting
 
   @throws(classOf[InterruptedException])
-  private def weakAwaitUnowned(handle: Handle[_], m0: Meta): Unit = {
+  private def weakAwaitUnowned(handle: Handle[?], m0: Meta): Unit = {
     CCSTM.weakAwaitUnowned(handle, m0, null)
   }
 
   //////////////// value waiting
 
   @throws(classOf[InterruptedException])
-  private def weakAwaitNewVersion(handle: Handle[_], m0: Meta): Unit = {
+  private def weakAwaitNewVersion(handle: Handle[?], m0: Meta): Unit = {
     // spin a bit
     val m = 0L
     var spins = 0
@@ -43,7 +43,7 @@ private[ccstm] object NonTxn {
   }
 
   @throws(classOf[InterruptedException])
-  private def weakNoSpinAwaitNewVersion(handle: Handle[_], m0: Meta): Unit = {
+  private def weakNoSpinAwaitNewVersion(handle: Handle[?], m0: Meta): Unit = {
     val event = wakeupManager.subscribe
     event.addSource(handle)
     while ({
@@ -68,7 +68,7 @@ private[ccstm] object NonTxn {
   //////////////// value waiting with timeout
 
   @throws(classOf[InterruptedException])
-  private def weakAwaitNewVersion(handle: Handle[_], m0: Meta, nanoDeadline: Long): Boolean = {
+  private def weakAwaitNewVersion(handle: Handle[?], m0: Meta, nanoDeadline: Long): Boolean = {
     // spin a bit
     val m = 0L
     var spins = 0
@@ -98,7 +98,7 @@ private[ccstm] object NonTxn {
   }
 
   @throws(classOf[InterruptedException])
-  private def weakNoSpinAwaitNewVersion(handle: Handle[_], m0: Meta, nanoDeadline: Long): Boolean = {
+  private def weakNoSpinAwaitNewVersion(handle: Handle[?], m0: Meta, nanoDeadline: Long): Boolean = {
     val event = wakeupManager.subscribe
     event.addSource(handle)
     while ({
@@ -124,7 +124,7 @@ private[ccstm] object NonTxn {
   //////////////// lock acquisition
 
   @throws(classOf[InterruptedException])
-  private def acquireLock(handle: Handle[_], exclusive: Boolean): Meta = {
+  private def acquireLock(handle: Handle[?], exclusive: Boolean): Meta = {
     var m0 = 0L
     var m1 = 0L
     while ({
@@ -143,7 +143,7 @@ private[ccstm] object NonTxn {
   }
 
   /** Returns 0L on failure. */
-  private def tryAcquireExclusiveLock(handle: Handle[_]): Meta = {
+  private def tryAcquireExclusiveLock(handle: Handle[?]): Meta = {
     val m0 = handle.meta
     if (owner(m0) != unownedSlot) return 0L
 
@@ -154,7 +154,7 @@ private[ccstm] object NonTxn {
     m1
   }
 
-  private def upgradeLock(handle: Handle[_], m0: Meta): Meta = {
+  private def upgradeLock(handle: Handle[?], m0: Meta): Meta = {
     var before = m0
     if (!handle.metaCAS(before, withChanging(before))) {
       // must have been a concurrent set of pendingWakeups
@@ -170,17 +170,17 @@ private[ccstm] object NonTxn {
     releaseLock(handle, m0, newVersion)
   }
 
-  private def discardLock(handle: Handle[_], m0: Meta): Unit =
+  private def discardLock(handle: Handle[?], m0: Meta): Unit =
     releaseLock(handle, m0, version(m0))
 
-  private def releaseLock(handle: Handle[_], m0: Meta, newVersion: Version): Unit = {
+  private def releaseLock(handle: Handle[?], m0: Meta, newVersion: Version): Unit = {
     handle.meta = withCommit(m0, newVersion)
 
     if (pendingWakeups(m0))
       triggerWakeups(handle)
   }
 
-  private def triggerWakeups(handle: Handle[_]): Unit =
+  private def triggerWakeups(handle: Handle[?]): Unit =
     wakeupManager.trigger(wakeupManager.prepareToTrigger(handle))
 
   //////////////// public interface
